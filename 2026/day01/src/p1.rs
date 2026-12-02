@@ -1,14 +1,11 @@
-use std::collections::HashMap;
+// Hashmap based: avg 80μs
+// Static array based map: avg 20μs
 
 pub fn part1(input: &str) -> u32 {
-    let mut counts = HashMap::new();
+    let mut counts = [0; 1000];
     for line in input.lines() {
         let x = line.parse::<u32>().unwrap();
-        if counts.contains_key(&x) {
-            *counts.get_mut(&x).unwrap() += 1;
-        } else {
-            counts.insert(x, 1);
-        }
+        counts[x as usize] += 1;
     }
 
     let mut firstc = 0;
@@ -17,7 +14,8 @@ pub fn part1(input: &str) -> u32 {
     let mut secondx = 0;
     let mut thirdc = 0;
     let mut thirdx = 0;
-    for (x, c) in counts {
+    for (x, c) in counts.into_iter().enumerate() {
+        let x = x as u32;
         if c >= firstc {
             thirdx = secondx;
             thirdc = secondc;
