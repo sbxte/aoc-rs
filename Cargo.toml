@@ -2,6 +2,7 @@
 
 members = [
 	"utils",
+	"day-template",
 	"2024/day1",
 	"2024/day2",
 	"2024/day3",
