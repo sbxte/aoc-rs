@@ -1,15 +1,17 @@
-fn c2p(c: char) -> u32 {
+#[inline]
+fn c2p(c: u8) -> u32 {
     match c {
-        'r' => 0,
-        'o' => 1,
-        'y' => 2,
-        'g' => 3,
-        'b' => 4,
-        'v' => 5,
+        b'r' => 0,
+        b'o' => 1,
+        b'y' => 2,
+        b'g' => 3,
+        b'b' => 4,
+        b'v' => 5,
         x => unreachable!("Invalid char code: {x}"),
     }
 }
 
+#[inline]
 fn dist(p1: u32, p2: u32) -> u32 {
     if p2 == p1 {
         return 6;
@@ -18,6 +20,7 @@ fn dist(p1: u32, p2: u32) -> u32 {
     (p2 + 6 - p1).rem_euclid(6)
 }
 
+#[inline]
 fn fixed_dist(counts: [u32; 6]) -> u32 {
     counts
         .into_iter()
@@ -45,8 +48,8 @@ fn var_dist(counts: [u32; 6]) -> u32 {
 
 pub fn part2(input: &str) -> u32 {
     let mut counts = [0; 6];
-    for c in input.trim().chars() {
-        let color = c2p(c) as usize;
+    for c in input.trim().as_bytes() {
+        let color = c2p(*c) as usize;
         counts[color] += 1;
     }
 

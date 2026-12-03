@@ -1,15 +1,17 @@
-fn c2p(c: char) -> u32 {
+#[inline]
+fn c2p(c: u8) -> u32 {
     match c {
-        'r' => 0,
-        'o' => 1,
-        'y' => 2,
-        'g' => 3,
-        'b' => 4,
-        'v' => 5,
+        b'r' => 0,
+        b'o' => 1,
+        b'y' => 2,
+        b'g' => 3,
+        b'b' => 4,
+        b'v' => 5,
         x => unreachable!("Invalid char code: {x}"),
     }
 }
 
+#[inline]
 fn dist(p1: u32, p2: u32) -> u32 {
     if p2 == p1 {
         return 6;
@@ -27,8 +29,8 @@ fn dist(p1: u32, p2: u32) -> u32 {
 pub fn part1(input: &str) -> u32 {
     let mut pos = 0;
     let mut total = 0;
-    for c in input.trim().chars() {
-        let np = c2p(c);
+    for c in input.trim().as_bytes() {
+        let np = c2p(*c);
         let d = dist(pos, np);
         total += d;
         pos = np;
