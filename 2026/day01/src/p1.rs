@@ -1,11 +1,17 @@
 // Hashmap based: avg 80μs
 // Static array based map: avg 20μs
+// With unchecked get, avg 12μs
 
 pub fn part1(input: &str) -> u32 {
-    let mut counts = [0; 1000];
-    for line in input.lines() {
-        let x = line.parse::<u32>().unwrap();
-        counts[x as usize] += 1;
+    let mut counts = [0u8; 1000];
+    for line in input.as_bytes().chunks_exact(4) {
+        unsafe {
+            let x = (line.get_unchecked(0) - b'0') as usize * 100
+                + (line.get_unchecked(1) - b'0') as usize * 10
+                + (line.get_unchecked(2) - b'0') as usize;
+            let c = counts.get_unchecked_mut(x);
+            *c = c.unchecked_add(1);
+        }
     }
 
     let mut firstc = 0;
@@ -15,7 +21,6 @@ pub fn part1(input: &str) -> u32 {
     let mut thirdc = 0;
     let mut thirdx = 0;
     for (x, c) in counts.into_iter().enumerate() {
-        let x = x as u32;
         if c >= firstc {
             thirdx = secondx;
             thirdc = secondc;
@@ -37,5 +42,5 @@ pub fn part1(input: &str) -> u32 {
         }
     }
 
-    firstx * secondx * thirdx
+    (firstx as u32) * (secondx as u32) * (thirdx as u32)
 }
