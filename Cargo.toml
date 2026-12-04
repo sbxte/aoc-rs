@@ -54,3 +54,9 @@ members = [
 	"2026/day03",
 ]
 resolver = "3"
+
+[profile.release]
+debug = true
+
+[profile.release.package."*"]
+debug = false

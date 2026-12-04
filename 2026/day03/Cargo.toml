@@ -4,3 +4,17 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+criterion = "0.8.2"
+
+[lib]
+name = "aoc2026d03l"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "aoc2026d03b"
+path = "src/main.rs"
+
+[[bench]]
+name = "my_bench"
+harness = false
