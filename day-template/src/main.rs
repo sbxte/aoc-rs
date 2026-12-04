@@ -1,5 +1,4 @@
-mod p1;
-mod p2;
+use aocYYYYdXXl::{p1, p2};
 
 const DAY: usize = 99;
 

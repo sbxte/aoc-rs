@@ -3,4 +3,17 @@ name = "aocYYYYdXX"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+[dev-dependencies]
+criterion = "0.8.2"
+
+[lib]
+path = "src/lib.rs"
+name = "aocYYYYdXXl"
+
+[[bin]]
+path = "src/main.rs"
+name = "aocYYYYdXX"
+
+[[bench]]
+name = "my_bench"
+harness = false
