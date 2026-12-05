@@ -9,28 +9,26 @@ const MAX_MOD: usize = FULL_TAPE_LEN;
 type POS = u16;
 
 struct Preparation {
-    full_tape: Vec<u8>,
     positions: Vec<POS>,
+    colors: Vec<u8>,
 }
 
 fn prepare(input: &str) -> Preparation {
-    let mut full_tape = Vec::with_capacity(input.len());
-    full_tape.extend(input.as_bytes().iter().filter(|&&b| b != b'\n'));
-
     let mut positions = vec![];
-    for idx in full_tape
+    let mut colors = vec![];
+    for (p, c) in input
+        .as_bytes()
         .iter()
+        .filter(|&&b| b != b'\n')
         .enumerate()
         .filter(|(_, b)| **b != b'?')
-        .map(|(i, _)| i)
+        .map(|(i, &b)| (i as u16, b))
     {
-        positions.push(idx as POS);
+        positions.push(p);
+        colors.push(c);
     }
 
-    Preparation {
-        full_tape,
-        positions,
-    }
+    Preparation { positions, colors }
 }
 
 pub fn part2_naive_mod_base_walk(input: &str) -> u32 {
@@ -60,41 +58,45 @@ pub fn part2_naive_mod_base_walk(input: &str) -> u32 {
 }
 
 pub fn part2_pair_base_invalidation(input: &str) -> u32 {
-    let Preparation {
-        full_tape,
-        positions,
-    } = prepare(input);
+    let Preparation { positions, colors } = prepare(input);
 
     // Filter for invalid pairs and cross it out from our sieve
     let mut bad_distances = [false; FULL_TAPE_LEN];
 
-    for (i1, &p1) in positions.iter().enumerate().take(4) {
-        for &p2 in positions[(i1 + 1)..positions.len()].iter() {
-            unsafe {
-                let dist = p2 - p1;
-                if full_tape.get_unchecked(p1 as usize) != full_tape.get_unchecked(p2 as usize) {
-                    *bad_distances.get_unchecked_mut(dist as usize) = true;
-                }
-            }
+    for dist in positions
+        .iter()
+        .enumerate()
+        .take(5)
+        .map(|(i, p)| (i, *p, unsafe { *colors.get_unchecked(i) }))
+        .flat_map(|(i1, p1, c1)| {
+            positions
+                .iter()
+                .enumerate()
+                .skip(i1 + 1)
+                .map(|(i2, p2)| (*p2, unsafe { *colors.get_unchecked(i2) }))
+                .filter(move |(_, c2)| c1 != *c2)
+                .map(move |(p2, _)| p2 - p1)
+        })
+    {
+        unsafe {
+            *bad_distances.get_unchecked_mut(dist as usize) = true;
         }
     }
 
-    'mod_iter: for m in MIN_MOD..MAX_MOD {
+    'mod_iter: for m in (MIN_MOD..MAX_MOD).filter(|m| unsafe { !*bad_distances.get_unchecked(*m) })
+    {
         let mut mod_map = [0; MAX_MOD];
 
-        for (idx, chr) in positions
+        for (pos, col) in positions
             .iter()
-            .filter(|&&p| unsafe { !*bad_distances.get_unchecked(p as usize) })
-            .map(|&p| (p, unsafe { *full_tape.get_unchecked(p as usize) }))
+            .enumerate()
+            .map(|(i, p)| (*p, unsafe { *colors.get_unchecked(i) }))
         {
-            let idx = idx as usize;
-            if chr == b'?' {
-                continue;
-            }
-            let entry = unsafe { *mod_map.get_unchecked(idx % m) };
-            if entry == 0 || entry == chr {
+            let pos = pos as usize;
+            let entry = unsafe { *mod_map.get_unchecked(pos % m) };
+            if entry == 0 || entry == col {
                 unsafe {
-                    *mod_map.get_unchecked_mut(idx % m) = chr;
+                    *mod_map.get_unchecked_mut(pos % m) = col;
                 }
             } else {
                 continue 'mod_iter;
