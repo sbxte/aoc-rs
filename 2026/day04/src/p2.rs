@@ -66,13 +66,14 @@ pub fn part2_pair_base_invalidation(input: &str) -> u32 {
     for dist in positions
         .iter()
         .enumerate()
-        .take(5)
+        .take(10)
         .map(|(i, p)| (i, *p, unsafe { *colors.get_unchecked(i) }))
         .flat_map(|(i1, p1, c1)| {
             positions
                 .iter()
                 .enumerate()
                 .skip(i1 + 1)
+                .take(positions.len() / 2)
                 .map(|(i2, p2)| (*p2, unsafe { *colors.get_unchecked(i2) }))
                 .filter(move |(_, c2)| c1 != *c2)
                 .map(move |(p2, _)| p2 - p1)
