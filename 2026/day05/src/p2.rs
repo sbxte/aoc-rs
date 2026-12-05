@@ -17,7 +17,6 @@ fn expand<F: Fn(u32) -> u32>(
     numbers: &mut [bool; 10_000],
     next: &mut [u16],
     mut next_len: usize,
-    sum: &mut u32,
 ) -> usize {
     let tmp = &mut tmp[..fresh.len()];
     for (t, &n) in tmp.iter_mut().zip(fresh) {
@@ -31,16 +30,14 @@ fn expand<F: Fn(u32) -> u32>(
             *seen = true;
             *next.get_unchecked_mut(next_len) = nn;
             next_len += is_new as usize;
-            *sum += nn as u32 * is_new as u32;
         }
     }
 
     next_len
 }
 
-pub fn part2(input: &str) -> u32 {
-    let buttons = parse(input);
-
+#[inline(always)]
+fn solve(buttons: &[Button]) -> u32 {
     let mut numbers = [false; 10_000];
     let mut fresh_nums = vec![0u16; 10_001];
     let mut next_nums = vec![0u16; 10_001];
@@ -56,7 +53,9 @@ pub fn part2(input: &str) -> u32 {
         let mut next_len = 0usize;
         let fresh = &fresh_nums[..fresh_len];
 
-        for b in &buttons {
+        sum += fresh.iter().map(|&v| v as u32).sum::<u32>();
+
+        for b in buttons {
             next_len = match *b {
                 Button::Apnd(x) => expand(
                     |n| {
@@ -68,7 +67,6 @@ pub fn part2(input: &str) -> u32 {
                     &mut numbers,
                     &mut next_nums,
                     next_len,
-                    &mut sum,
                 ),
                 Button::Mul(x) => expand(
                     |n| {
@@ -80,17 +78,21 @@ pub fn part2(input: &str) -> u32 {
                     &mut numbers,
                     &mut next_nums,
                     next_len,
-                    &mut sum,
                 ),
-                Button::Div(x) => expand(
-                    |n| n / x,
-                    fresh,
-                    &mut tmp,
-                    &mut numbers,
-                    &mut next_nums,
-                    next_len,
-                    &mut sum,
-                ),
+                Button::Div(x) => {
+                    if x == 0 {
+                        unsafe { unreachable_unchecked() }
+                    }
+                    let m = (1u64 << 32) / x as u64 + 1;
+                    expand(
+                        move |n| ((n as u64 * m) >> 32) as u32,
+                        fresh,
+                        &mut tmp,
+                        &mut numbers,
+                        &mut next_nums,
+                        next_len,
+                    )
+                }
                 Button::Rep(x, y) => expand(
                     |n| {
                         if n < 10 {
@@ -104,7 +106,6 @@ pub fn part2(input: &str) -> u32 {
                     &mut numbers,
                     &mut next_nums,
                     next_len,
-                    &mut sum,
                 ),
                 Button::Oct => expand(
                     |n| crate::lut::OCT_LUT[n as usize] as u32,
@@ -113,7 +114,6 @@ pub fn part2(input: &str) -> u32 {
                     &mut numbers,
                     &mut next_nums,
                     next_len,
-                    &mut sum,
                 ),
                 Button::Bksp => expand(
                     |n| n / 10,
@@ -122,7 +122,6 @@ pub fn part2(input: &str) -> u32 {
                     &mut numbers,
                     &mut next_nums,
                     next_len,
-                    &mut sum,
                 ),
                 Button::End => next_len,
             };
@@ -133,6 +132,29 @@ pub fn part2(input: &str) -> u32 {
     }
 
     sum
+}
+
+fn solve_generic(buttons: &[Button]) -> u32 {
+    solve(buttons)
+}
+
+/// Same code as `solve_generic`, compiled with AVX2 enabled so pass 1 can use
+/// 256-bit vectors. Only call after checking `is_x86_feature_detected!`.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn solve_avx2(buttons: &[Button]) -> u32 {
+    solve(buttons)
+}
+
+pub fn part2(input: &str) -> u32 {
+    let buttons = parse(input);
+
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") {
+        return unsafe { solve_avx2(&buttons) };
+    }
+
+    solve_generic(&buttons)
 }
 
 #[cfg(test)]
@@ -169,6 +191,16 @@ mod test {
     }
 
     #[test]
+    fn reciprocal_div_is_exact() {
+        for x in 1..=9u64 {
+            let m = (1u64 << 32) / x + 1;
+            for n in 0..=9999u64 {
+                assert_eq!((n * m) >> 32, n / x, "n={n} x={x}");
+            }
+        }
+    }
+
+    #[test]
     fn matches_apply_btn() {
         // xorshift, fixed seed so failures reproduce
         let mut s: u64 = 0x1234_5678_9abc_def1;
@@ -196,7 +228,23 @@ mod test {
                 parts.push(p);
             }
             let input = parts.join(" ");
-            assert_eq!(part2(&input), part2_ref(&input), "input: {input}");
+            let expected = part2_ref(&input);
+            let buttons = parse(&input);
+
+            assert_eq!(part2(&input), expected, "input: {input}");
+
+            // portable path, always testable
+            assert_eq!(solve_generic(&buttons), expected, "generic, input: {input}");
+
+            // AVX2 path, when this machine has it
+            #[cfg(target_arch = "x86_64")]
+            if is_x86_feature_detected!("avx2") {
+                assert_eq!(
+                    unsafe { solve_avx2(&buttons) },
+                    expected,
+                    "avx2, input: {input}"
+                );
+            }
         }
     }
 }
