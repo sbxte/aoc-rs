@@ -1,0 +1,22 @@
+[package]
+name = "aoc2026d05"
+version = "0.1.0"
+edition = "2024"
+
+[dev-dependencies]
+criterion = "0.8.2"
+
+[lib]
+path = "src/lib.rs"
+name = "aoc2026d05l"
+
+[[bin]]
+path = "src/main.rs"
+name = "aoc2026d05"
+
+[[bench]]
+name = "my_bench"
+harness = false
+
+[dependencies]
+fixedbitset = "0.5.9"

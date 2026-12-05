@@ -1,0 +1,17 @@
+use std::time::Instant;
+
+use aoc2026d05l::{p1, p2};
+
+const DAY: usize = 05;
+
+fn main() {
+    let input = include_str!("input.txt");
+
+    let start = Instant::now();
+    println!("Day {DAY} part 1: {}", p1::part1(input));
+    println!("Elased: {:?}", start.elapsed());
+
+    let start = Instant::now();
+    println!("Day {DAY} part 2: {}", p2::part2(input));
+    println!("Elased: {:?}", start.elapsed());
+}
