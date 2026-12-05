@@ -2,11 +2,14 @@
 
 use std::hint::unreachable_unchecked;
 
+use crate::lut::OCT_LUT;
+
+mod lut;
 pub mod p1;
 pub mod p2;
 
 #[derive(Debug, Clone, Copy)]
-enum Button {
+pub enum Button {
     /// Append
     Apnd(u32),
     Mul(u32),
@@ -59,7 +62,7 @@ fn is_end(btn: &Button) -> bool {
     if let &Button::End = btn { true } else { false }
 }
 
-fn unrolled_rep(mut input: u32, rep: u32, with: u32) -> u32 {
+pub(crate) fn unrolled_rep(mut input: u32, rep: u32, with: u32) -> u32 {
     if input > 9999 {
         unsafe { unreachable_unchecked() };
     }
@@ -95,28 +98,23 @@ fn unrolled_rep(mut input: u32, rep: u32, with: u32) -> u32 {
     new
 }
 
-fn apply_btn(btn: &Button, mut input: u32) -> u32 {
+fn apply_btn(btn: &Button, input: u32) -> u32 {
     if input > 9999 {
         unsafe { unreachable_unchecked() };
     }
 
     use Button::*;
     let new = match btn {
-        Apnd(x) => input * 10 + x,
+        Apnd(x) => {
+            let new = input * 10 + x;
+            if new > 9999 { input } else { new }
+        }
         Mul(x) => {
             let new = input * x;
 
-            new
+            if new > 9999 { input } else { new }
         }
-        Div(x) => {
-            let new = input / x;
-
-            if new > 9999 {
-                unsafe { unreachable_unchecked() };
-            }
-
-            new
-        }
+        Div(x) => input / x,
         Rep(x, y) => {
             if input < 10 {
                 return if input == *x { *y } else { input };
@@ -124,38 +122,16 @@ fn apply_btn(btn: &Button, mut input: u32) -> u32 {
 
             unrolled_rep(input, *x, *y)
         }
-        Oct => {
-            let mut new = 0;
-            let mut mul = 1;
-            while input > 0 {
-                let d = input.rem_euclid(8);
-                input = input.div_euclid(8);
-
-                new += mul * d;
-                mul *= 10;
-            }
-
-            new
-        }
-        Bksp => {
-            let new = input / 10;
-
-            if new > 9999 {
-                unsafe { unreachable_unchecked() };
-            }
-
-            new
-        }
+        Oct => OCT_LUT[input as usize] as u32,
+        Bksp => input / 10,
         End => input,
     };
 
-    let ret = if new <= 9999 { new } else { input };
-
-    if ret > 9999 {
+    if new > 9999 {
         unsafe { unreachable_unchecked() };
     }
 
-    ret
+    new
 }
 
 #[cfg(test)]
