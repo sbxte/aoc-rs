@@ -23,7 +23,16 @@ fn expand<F: Fn(u32) -> u32>(
         *t = f(n as u32) as u16;
     }
 
-    for &nn in tmp.iter() {
+    let mut k = 0usize;
+    for i in 0..tmp.len() {
+        unsafe {
+            let nn = *tmp.get_unchecked(i);
+            *tmp.get_unchecked_mut(k) = nn;
+            k += !*numbers.get_unchecked(nn as usize) as usize;
+        }
+    }
+
+    for &nn in tmp[..k].iter() {
         unsafe {
             let seen = numbers.get_unchecked_mut(nn as usize);
             let is_new = !*seen;
