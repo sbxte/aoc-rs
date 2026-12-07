@@ -1,3 +1,3 @@
 pub fn part1(input: &str) -> u32 {
-    todo!("Input is: {}", input)
+    todo!("Part 1 unimplemented")
 }
