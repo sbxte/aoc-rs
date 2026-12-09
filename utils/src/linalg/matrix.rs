@@ -213,18 +213,22 @@ where
             }
             let non_zero_idx = (0..copy.size).find(|r| copy.get(*r, i) != &T::zero());
             if non_zero_idx.is_none() {
-                // Colum is completely zero-ed, 
+                // Colum is completely zero-ed,
                 // matrix is non-invertible
-                return None; 
+                return None;
             }
             let non_zero_idx = non_zero_idx.unwrap();
             let multiplier = T::one() / *copy.get(non_zero_idx, i);
             for c in 0..copy.size {
                 *copy.get_mut(i, c) = *copy.get(i, c) + multiplier * *copy.get(non_zero_idx, c);
-                *augment.get_mut(i, c) = *augment.get(i, c) + multiplier * *augment.get(non_zero_idx, c);
+                *augment.get_mut(i, c) =
+                    *augment.get(i, c) + multiplier * *augment.get(non_zero_idx, c);
             }
         }
-        if (0..copy.size).find(|i| copy.get(*i, *i) == &T::zero()).is_some() {
+        if (0..copy.size)
+            .find(|i| copy.get(*i, *i) == &T::zero())
+            .is_some()
+        {
             // A cell in the diagonal is still zero anyways
             return None;
         }
@@ -351,7 +355,6 @@ where
     }
 }
 
-
 /// Typically used for row echelon related algorithms
 pub mod row_operations {
     use super::*;
@@ -369,9 +372,9 @@ pub mod row_operations {
             *matrix.get_mut(to, c) = temp;
         }
     }
-    
-    pub fn mul_add<N>(matrix: &mut Matrix<N>, from: usize, to: usize, multiplier: N) 
-    where 
+
+    pub fn mul_add<N>(matrix: &mut Matrix<N>, from: usize, to: usize, multiplier: N)
+    where
         N: Copy + Mul<Output = N> + Add<Output = N>,
     {
         assert!(from < matrix.rows());
@@ -382,8 +385,8 @@ pub mod row_operations {
         }
     }
 
-    pub fn mul_sub<N>(matrix: &mut Matrix<N>, from: usize, to: usize, multiplier: N) 
-    where 
+    pub fn mul_sub<N>(matrix: &mut Matrix<N>, from: usize, to: usize, multiplier: N)
+    where
         N: Copy + Mul<Output = N> + Sub<Output = N>,
     {
         assert!(from < matrix.rows());
@@ -395,7 +398,7 @@ pub mod row_operations {
     }
 
     pub fn mul<N>(matrix: &mut Matrix<N>, row: usize, multiplier: N)
-    where 
+    where
         N: Copy + Mul<Output = N>,
     {
         assert!(row < matrix.rows());
@@ -406,7 +409,7 @@ pub mod row_operations {
     }
 
     pub fn div<N>(matrix: &mut Matrix<N>, row: usize, divisor: N)
-    where 
+    where
         N: Copy + Div<Output = N>,
     {
         assert!(row < matrix.rows());

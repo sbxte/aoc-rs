@@ -197,7 +197,13 @@ where
     N: Copy,
 {
     fn from(value: [N; 3]) -> Self {
-        unsafe { Self(*value.get_unchecked(0), *value.get_unchecked(1), *value.get_unchecked(2)) }
+        unsafe {
+            Self(
+                *value.get_unchecked(0),
+                *value.get_unchecked(1),
+                *value.get_unchecked(2),
+            )
+        }
     }
 }
 impl<N> From<&[N; 3]> for Vec3<N>
@@ -205,7 +211,13 @@ where
     N: Copy,
 {
     fn from(value: &[N; 3]) -> Self {
-        unsafe { Self(*value.get_unchecked(0), *value.get_unchecked(1), *value.get_unchecked(2)) }
+        unsafe {
+            Self(
+                *value.get_unchecked(0),
+                *value.get_unchecked(1),
+                *value.get_unchecked(2),
+            )
+        }
     }
 }
 impl From<Vec3<isize>> for Vec3<usize> {
@@ -227,11 +239,29 @@ mod vec_test {
     fn bounds_wrap() {
         let c1 = Vec3::from((0, 0, 0));
         let c2 = Vec3::from((3, 3, 3));
-        assert_eq!(Vec3::from((4, 0, 0)).bounds_wrap(c1, c2), Vec3::from((1, 0, 0)));
-        assert_eq!(Vec3::from((0, 4, 0)).bounds_wrap(c1, c2), Vec3::from((0, 1, 0)));
-        assert_eq!(Vec3::from((0, 0, 4)).bounds_wrap(c1, c2), Vec3::from((0, 0, 1)));
-        assert_eq!(Vec3::from((3, 0, 0)).bounds_wrap(c1, c2), Vec3::from((0, 0, 0)));
-        assert_eq!(Vec3::from((0, 3, 0)).bounds_wrap(c1, c2), Vec3::from((0, 0, 0)));
-        assert_eq!(Vec3::from((0, 0, 3)).bounds_wrap(c1, c2), Vec3::from((0, 0, 0)));
+        assert_eq!(
+            Vec3::from((4, 0, 0)).bounds_wrap(c1, c2),
+            Vec3::from((1, 0, 0))
+        );
+        assert_eq!(
+            Vec3::from((0, 4, 0)).bounds_wrap(c1, c2),
+            Vec3::from((0, 1, 0))
+        );
+        assert_eq!(
+            Vec3::from((0, 0, 4)).bounds_wrap(c1, c2),
+            Vec3::from((0, 0, 1))
+        );
+        assert_eq!(
+            Vec3::from((3, 0, 0)).bounds_wrap(c1, c2),
+            Vec3::from((0, 0, 0))
+        );
+        assert_eq!(
+            Vec3::from((0, 3, 0)).bounds_wrap(c1, c2),
+            Vec3::from((0, 0, 0))
+        );
+        assert_eq!(
+            Vec3::from((0, 0, 3)).bounds_wrap(c1, c2),
+            Vec3::from((0, 0, 0))
+        );
     }
 }

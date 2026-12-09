@@ -23,7 +23,8 @@ impl Rect {
     }
     #[inline]
     fn contains(&self, point: Vec2<i64>) -> bool {
-        ((self.min.0 + 1)..self.max.0).contains(&point.0) && ((self.min.1 + 1)..self.max.1).contains(&point.1)
+        ((self.min.0 + 1)..self.max.0).contains(&point.0)
+            && ((self.min.1 + 1)..self.max.1).contains(&point.1)
     }
     #[inline]
     fn area(&self) -> i64 {

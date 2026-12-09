@@ -10,7 +10,6 @@ struct SumState {
     end: u64,
 }
 
-
 // Returns cummulative count of fresh IDs and last end range
 fn recurse(node: &Rc<RefCell<AugmentedTreeNode>>, state: &mut SumState) {
     // Recurse down to the left as much as possible

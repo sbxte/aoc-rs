@@ -105,4 +105,3 @@ fn intersects_node(node: &Rc<RefCell<AugmentedTreeNode>>, query: u64) -> bool {
         }
     }
 }
-

@@ -274,7 +274,11 @@ impl MinPressesSearchState {
         for (i, fcol) in free_cols.iter().enumerate() {
             buttons[*fcol] = self.free_btns[i] as f64;
         }
-        buttons.iter_mut().for_each(|b| if (*b - b.round()) <= 0.01 { *b = b.round() });
+        buttons.iter_mut().for_each(|b| {
+            if (*b - b.round()) <= 0.01 {
+                *b = b.round()
+            }
+        });
 
         // println!("{:?}", &self);
         // println!("{:?}", &buttons);
@@ -364,7 +368,7 @@ fn bfs_matrix(matrix: Matrix<f64>, rhs: Matrix<f64>) -> u32 {
     let mut open = BinaryHeap::new();
     if let Some(state) = legal {
         let mut new_state = MinPressesSearchState {
-            free_btns: state.free_btns, 
+            free_btns: state.free_btns,
             depth: state.depth,
             ..Default::default()
         };
@@ -399,7 +403,7 @@ fn bfs_matrix(matrix: Matrix<f64>, rhs: Matrix<f64>) -> u32 {
 
                 if !next.positive {
                     // Do not go back into negatives
-                    continue; 
+                    continue;
                 }
 
                 next.depth += 1;
@@ -409,7 +413,11 @@ fn bfs_matrix(matrix: Matrix<f64>, rhs: Matrix<f64>) -> u32 {
     }
 
     if min_presses > 10_000 {
-        panic!("Found exorbitantly large min_presses: {} / {}", min_presses, u32::MAX);
+        panic!(
+            "Found exorbitantly large min_presses: {} / {}",
+            min_presses,
+            u32::MAX
+        );
     }
     min_presses
 }

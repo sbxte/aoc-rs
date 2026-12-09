@@ -134,7 +134,11 @@ fn fill_window<const REV: bool>(seed: &[u8], lo: usize, hi: usize, out: &mut [u8
         return fill_from_table::<REV>(seed, lo, hi, out);
     }
 
-    let direct = if lo < slen { hi.min(slen - 1) + 1 - lo } else { 0 };
+    let direct = if lo < slen {
+        hi.min(slen - 1) + 1 - lo
+    } else {
+        0
+    };
     let (mut rest, direct_out) = if REV {
         let (rest, direct_out) = out.split_at_mut(out.len() - direct);
         (rest, direct_out)
@@ -221,8 +225,16 @@ mod tests {
             } as usize;
             let pw_len = 1 + (rng() % 48) as usize;
 
-            let a = solve(ParseResult { seed, pw_start, pw_len });
-            let b = solve_general(ParseResult { seed, pw_start, pw_len });
+            let a = solve(ParseResult {
+                seed,
+                pw_start,
+                pw_len,
+            });
+            let b = solve_general(ParseResult {
+                seed,
+                pw_start,
+                pw_len,
+            });
             assert_eq!(a, b, "seed {seed:?} start {pw_start} len {pw_len}");
         }
     }

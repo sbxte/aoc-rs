@@ -32,7 +32,7 @@ impl<const N: usize, const M: usize, T: Copy> Matrix<N, M, T> {
     }
 }
 
-impl<const A: usize, const B: usize, const C: usize,T> Mul<Matrix<B, C, T>> for Matrix<A, B, T>
+impl<const A: usize, const B: usize, const C: usize, T> Mul<Matrix<B, C, T>> for Matrix<A, B, T>
 where
     T: Copy + Zero + Add<Output = T> + Mul<Output = T>,
 {
@@ -49,9 +49,7 @@ where
                 v.push(sum);
             }
         }
-        Matrix::<A, C, T> {
-            inner_vec: v,
-        }
+        Matrix::<A, C, T> { inner_vec: v }
     }
 }
 
@@ -160,15 +158,16 @@ where
             }
             let non_zero_idx = (0..N).find(|r| copy.get(*r, i) != &T::zero());
             if non_zero_idx.is_none() {
-                // Colum is completely zero-ed, 
+                // Colum is completely zero-ed,
                 // matrix is non-invertible
-                return None; 
+                return None;
             }
             let non_zero_idx = non_zero_idx.unwrap();
             let multiplier = T::one() / *copy.get(non_zero_idx, i);
             for c in 0..N {
                 *copy.get_mut(i, c) = *copy.get(i, c) + multiplier * *copy.get(non_zero_idx, c);
-                *augment.get_mut(i, c) = *augment.get(i, c) + multiplier * *augment.get(non_zero_idx, c);
+                *augment.get_mut(i, c) =
+                    *augment.get(i, c) + multiplier * *augment.get(non_zero_idx, c);
             }
         }
         if (0..N).find(|i| copy.get(*i, *i) == &T::zero()).is_some() {

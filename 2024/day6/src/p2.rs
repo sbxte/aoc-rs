@@ -186,11 +186,15 @@ impl Display for Cell {
             Self::Empty => write!(f, "."),
             Self::Blocked(hits, id) => {
                 let i = (id % 10).to_string();
-                write!(f, "{}", match hits.count() {
-                    2.. => i.green(),
-                    1 => i.blue(),
-                    0 => "#".white(),
-                })
+                write!(
+                    f,
+                    "{}",
+                    match hits.count() {
+                        2.. => i.green(),
+                        1 => i.blue(),
+                        0 => "#".white(),
+                    }
+                )
             }
         }
     }

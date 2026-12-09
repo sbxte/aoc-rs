@@ -2,7 +2,7 @@ use std::hint::black_box;
 
 use aoc2026d06l::p1::*;
 use aoc2026d06l::p2::*;
-use criterion::{criterion_group, criterion_main, Criterion};
+use criterion::{Criterion, criterion_group, criterion_main};
 
 pub fn bench_p1(c: &mut Criterion) {
     let input = include_str!("../src/input.txt");

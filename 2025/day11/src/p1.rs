@@ -89,7 +89,6 @@ pub fn part1(input: &str) -> u32 {
     }
     // Prune out unreachable servers
     servers.retain(|_k, v| v.min_fdepth != u32::MAX);
-    
 
     // Backward Bfs
     let mut open = BinaryHeap::new();
@@ -115,7 +114,7 @@ pub fn part1(input: &str) -> u32 {
         }
 
         servers.get_mut(state.server).unwrap().bpaths += servers[state.prev].bpaths;
-        servers.get_mut(state.server).unwrap().bvisisted = true; 
+        servers.get_mut(state.server).unwrap().bvisisted = true;
     }
     servers["you"].bpaths
 }

@@ -13,7 +13,7 @@ pub fn part2(input: &str) -> u64 {
             idx += 1;
             let start = idx as usize;
             for (i, chr) in trimmed[start..end].as_bytes().iter().enumerate() {
-                let n = *chr - b'0' ;
+                let n = *chr - b'0';
                 if n > max_digit {
                     idx = (start + i) as i32;
                     max_digit = n;

@@ -418,7 +418,11 @@ where
 
     #[inline]
     unsafe fn get_cell_unchecked(&self, pos: Self::Pos) -> &Self::Cell {
-        unsafe { self.data.as_ref().get_unchecked(pos.to_idx(self.size.cols())) }
+        unsafe {
+            self.data
+                .as_ref()
+                .get_unchecked(pos.to_idx(self.size.cols()))
+        }
     }
 
     #[inline]

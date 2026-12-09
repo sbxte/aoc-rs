@@ -6,7 +6,7 @@ enum Cell {
     Empty,
     Mul,
     Add,
-    Num(u8)
+    Num(u8),
 }
 impl Cell {
     fn is_empty(&self) -> bool {
@@ -24,7 +24,9 @@ fn from_byte(byte: u8) -> Cell {
 }
 
 fn shift(acc: u64, cell: &Cell) -> u64 {
-    if let Cell::Num(n) = cell && *n != 0 {
+    if let Cell::Num(n) = cell
+        && *n != 0
+    {
         acc * 10 + *n as u64
     } else {
         acc

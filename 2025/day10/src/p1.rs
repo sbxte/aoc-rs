@@ -107,7 +107,7 @@ fn try_bfs(button: &str, lights: &mut Vec<i32>) -> i32 {
         for button in button_itr.clone() {
             let mut next = state.clone();
             for light_toggled in button {
-                // 0 -> 1 
+                // 0 -> 1
                 // 1 -> 0
                 next.light_state[light_toggled] = 1 - next.light_state[light_toggled];
             }
