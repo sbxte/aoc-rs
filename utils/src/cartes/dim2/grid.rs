@@ -58,7 +58,11 @@ where
 
     #[inline]
     fn contains_pos(&self, pos: Pos) -> bool {
-        (0..self.cols as isize).contains(&pos.0) && (0..self.rows as isize).contains(&pos.1)
+        // Works because signed negative gets wrapped around from usize::MAX
+        // so they'll be somewhere in isize::MAX..usize::MAX
+        // And Rust Vec len cannot exceed isize::MAX anyways, so we're safe
+        // to use this trick
+        (pos.0 as usize) < self.cols && (pos.1 as usize) < self.rows
     }
 
     #[inline]
