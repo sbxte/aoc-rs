@@ -254,15 +254,19 @@ where
 
     pub fn iter<'g>(&'g self) -> Grid2Iterator<'g, C> {
         Grid2Iterator {
-            grid: self,
-            selector: Pos::zero(),
+            iter: self.data.iter(),
+            cols: self.cols as isize,
+            x: 0,
+            y: 0,
         }
     }
 
     pub fn iter_mut<'g>(&'g mut self) -> Grid2MutIterator<'g, C> {
         Grid2MutIterator {
-            grid: self,
-            selector: Pos::zero(),
+            iter: self.data.iter_mut(),
+            cols: self.cols as isize,
+            x: 0,
+            y: 0,
         }
     }
 }
@@ -295,8 +299,10 @@ impl<T> AsMut<[T]> for Grid2<T> {
 }
 
 pub struct Grid2Iterator<'g, T> {
-    grid: &'g Grid2<T>,
-    selector: Pos,
+    iter: core::slice::Iter<'g, T>,
+    cols: isize,
+    x: isize,
+    y: isize,
 }
 
 impl<'g, T> Iterator for Grid2Iterator<'g, T>
@@ -305,35 +311,31 @@ where
 {
     type Item = (Pos, &'g T);
 
+    #[inline]
     fn next(&mut self) -> Option<Self::Item> {
-        if self.selector.1 + 1 >= self.grid.rows as isize
-            && self.selector.0 >= self.grid.cols as isize
-        {
-            return None;
+        let cell = self.iter.next()?;
+        let pos = Pos::from((self.x, self.y));
+        self.x += 1;
+        if self.x == self.cols {
+            self.x = 0;
+            self.y += 1;
         }
-        if self.selector.0 >= self.grid.cols as isize {
-            self.selector.0 = 0;
-            self.selector.1 += 1;
-        }
-        let ret = Some((self.selector, &self.grid[self.selector]));
-        self.selector.0 += 1;
-        ret
+        Some((pos, cell))
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let upper_bound =
-            self.grid.rows * self.grid.cols - Pos::to_idx(self.selector, self.grid.cols);
-        (upper_bound, Some(upper_bound))
+        self.iter.size_hint()
     }
 }
 
 impl<'g, T> ExactSizeIterator for Grid2Iterator<'g, T> where T: Eq {}
 impl<'g, T> ::core::iter::FusedIterator for Grid2Iterator<'g, T> where T: Eq {}
 
-/// This is cursed
 pub struct Grid2MutIterator<'g, T> {
-    grid: &'g mut Grid2<T>,
-    selector: Pos,
+    iter: core::slice::IterMut<'g, T>,
+    cols: isize,
+    x: isize,
+    y: isize,
 }
 
 impl<'g, T> Iterator for Grid2MutIterator<'g, T>
@@ -343,30 +345,18 @@ where
     type Item = (Pos, &'g mut T);
 
     fn next(&mut self) -> Option<Self::Item> {
-        if self.selector.1 + 1 >= self.grid.rows as isize
-            && self.selector.0 >= self.grid.cols as isize
-        {
-            return None;
+        let cell = self.iter.next()?;
+        let pos = Pos::from((self.x, self.y));
+        self.x += 1;
+        if self.x == self.cols {
+            self.x = 0;
+            self.y += 1;
         }
-        if self.selector.0 >= self.grid.cols as isize {
-            self.selector.0 = 0;
-            self.selector.1 += 1;
-        }
-        let idx = Pos::to_idx(self.selector, self.grid.cols);
-        let v = if idx < self.grid.data.len() {
-            unsafe { &mut *self.grid.data.as_mut_ptr().add(idx) }
-        } else {
-            return None;
-        };
-        let ret = Some((self.selector, v));
-        self.selector.0 += 1;
-        ret
+        Some((pos, cell))
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let upper_bound =
-            self.grid.rows * self.grid.cols - Pos::to_idx(self.selector, self.grid.cols);
-        (upper_bound, Some(upper_bound))
+        self.iter.size_hint()
     }
 }
 
