@@ -252,14 +252,14 @@ where
         &self.data
     }
 
-    pub fn iter(&self) -> Grid2Iterator<C> {
+    pub fn iter<'g>(&'g self) -> Grid2Iterator<'g, C> {
         Grid2Iterator {
             grid: self,
             selector: Pos::zero(),
         }
     }
 
-    pub fn iter_mut(&mut self) -> Grid2MutIterator<C> {
+    pub fn iter_mut<'g>(&'g mut self) -> Grid2MutIterator<'g, C> {
         Grid2MutIterator {
             grid: self,
             selector: Pos::zero(),
