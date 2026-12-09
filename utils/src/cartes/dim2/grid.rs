@@ -5,22 +5,27 @@ use crate::cartes::{dim2::vec::Vec2, grid::Grid};
 pub type Pos = Vec2<isize>;
 
 impl Pos {
+    #[inline]
     pub fn from_idx(idx: usize, cols: usize) -> Self {
         Vec2((idx % cols) as isize, (idx / cols) as isize)
     }
 
+    #[inline]
     pub fn to_idx(self, cols: usize) -> usize {
         (self.1 * cols as isize + self.0) as usize
     }
 }
 impl crate::cartes::pos::Pos for Pos {
     type N = isize;
+
+    #[inline]
     fn taxicab_dst(self, other: Self) -> Self::N {
         let x = other.0.abs_diff(self.0);
         let y = other.1.abs_diff(self.1);
         (x + y) as isize
     }
 
+    #[inline]
     fn euclid_dst_sq(self, other: Self) -> Self::N {
         let x = other.0 - self.0;
         let y = other.1 - self.1;
@@ -36,6 +41,7 @@ pub struct Grid2<C> {
     pub rows: usize,
 }
 impl<C> Grid2<C> {
+    #[inline]
     pub fn from_raw(data: Vec<C>, cols: usize, rows: usize) -> Self {
         Self { data, cols, rows }
     }
