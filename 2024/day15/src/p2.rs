@@ -111,12 +111,12 @@ fn parse_input(input: &str) -> (Grid, Pos, Vec<Direction>) {
 
 /// Can move up or down
 fn can_move_ud(grid: &mut Grid2<Cell>, pos: Pos, dir: Direction, access: Access) -> bool {
-    match grid.get_cell_unchecked(pos) {
+    match unsafe { grid.get_cell_unchecked(pos) } {
         Cell::BoxLeft(n) => {
             if *n == access {
                 return true;
             }
-            if let Cell::BoxLeft(n) = grid.get_cell_mut_unchecked(pos) {
+            if let Cell::BoxLeft(n) = unsafe { grid.get_cell_mut_unchecked(pos) } {
                 *n = access;
             }
 
@@ -134,16 +134,16 @@ fn can_move_ud(grid: &mut Grid2<Cell>, pos: Pos, dir: Direction, access: Access)
 }
 
 fn move_box_ud(grid: &mut Grid2<Cell>, pos: Pos, dir: Direction, access: Access) {
-    if grid.get_cell_unchecked(pos).is_empty() {
+    if unsafe { grid.get_cell_unchecked(pos).is_empty() } {
         return;
     }
 
-    match grid.get_cell_unchecked(pos) {
+    match unsafe { grid.get_cell_unchecked(pos) } {
         Cell::BoxLeft(n) => {
             if *n == access {
                 return;
             }
-            if let Cell::BoxLeft(n) = grid.get_cell_mut_unchecked(pos) {
+            if let Cell::BoxLeft(n) = unsafe { grid.get_cell_mut_unchecked(pos) } {
                 *n = access;
             }
             let right = pos + Direction::Right.step();

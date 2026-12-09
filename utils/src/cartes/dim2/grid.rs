@@ -43,6 +43,8 @@ pub struct Grid2<C> {
 impl<C> Grid2<C> {
     #[inline]
     pub fn from_raw(data: Vec<C>, cols: usize, rows: usize) -> Self {
+        assert_eq!(data.len(), cols * rows);
+
         Self { data, cols, rows }
     }
 }
@@ -58,12 +60,12 @@ where
         (0..self.cols as isize).contains(&pos.0) && (0..self.rows as isize).contains(&pos.1)
     }
 
-    fn get_cell_unchecked(&self, pos: Self::Pos) -> &Self::Cell {
-        &self.data[pos.to_idx(self.cols)]
+    unsafe fn get_cell_unchecked(&self, pos: Self::Pos) -> &Self::Cell {
+        unsafe { self.data.get_unchecked(pos.to_idx(self.cols)) }
     }
 
-    fn get_cell_mut_unchecked(&mut self, pos: Self::Pos) -> &mut Self::Cell {
-        &mut self.data[pos.to_idx(self.cols)]
+    unsafe fn get_cell_mut_unchecked(&mut self, pos: Self::Pos) -> &mut Self::Cell {
+        unsafe { self.data.get_unchecked_mut(pos.to_idx(self.cols)) }
     }
 
     fn get_neighbours_adj(&self, pos: Self::Pos) -> impl Iterator<Item = &Self::Cell> {

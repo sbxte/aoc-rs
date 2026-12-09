@@ -16,22 +16,26 @@ pub trait Grid: Eq {
         if !self.contains_pos(pos) {
             None
         } else {
-            Some(self.get_cell_unchecked(pos))
+            Some(unsafe { self.get_cell_unchecked(pos) })
         }
     }
 
-    fn get_cell_unchecked(&self, pos: Self::Pos) -> &Self::Cell;
+    // SAFETY:
+    // pos MUST be inside this grid
+    unsafe fn get_cell_unchecked(&self, pos: Self::Pos) -> &Self::Cell;
 
     /// If [pos] is out-of-bounds then this method returns [None]
     fn get_cell_mut(&mut self, pos: Self::Pos) -> Option<&mut Self::Cell> {
         if !self.contains_pos(pos) {
             None
         } else {
-            Some(self.get_cell_mut_unchecked(pos))
+            Some(unsafe { self.get_cell_mut_unchecked(pos) })
         }
     }
 
-    fn get_cell_mut_unchecked(&mut self, pos: Self::Pos) -> &mut Self::Cell;
+    // SAFETY:
+    // pos MUST be inside this grid
+    unsafe fn get_cell_mut_unchecked(&mut self, pos: Self::Pos) -> &mut Self::Cell;
 
     /// Returns the direct neighbours of a cell.
     /// Should NOT include diagonal neighbours.
