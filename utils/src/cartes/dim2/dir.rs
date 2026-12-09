@@ -16,7 +16,8 @@ impl Direction {
     pub const ALL: [Self; 4] = [Self::Up, Self::Down, Self::Right, Self::Left];
 
     /// 90 degrees CCW
-    pub fn rot90(self) -> Self {
+    #[inline]
+    pub const fn rot90(self) -> Self {
         use self::Direction::*;
         match self {
             Up => Left,
@@ -27,7 +28,8 @@ impl Direction {
     }
 
     /// 90 degrees CW
-    pub fn rot270(self) -> Self {
+    #[inline]
+    pub const fn rot270(self) -> Self {
         use self::Direction::*;
         match self {
             Up => Right,
@@ -38,7 +40,8 @@ impl Direction {
     }
 
     /// 180 degrees
-    pub fn rot180(self) -> Self {
+    #[inline]
+    pub const fn rot180(self) -> Self {
         use self::Direction::*;
         match self {
             Up => Down,
@@ -48,10 +51,12 @@ impl Direction {
         }
     }
 
+    #[inline]
     pub fn iter_all() -> impl Iterator<Item = Self> {
         Self::ALL.into_iter()
     }
 
+    #[inline]
     pub fn step<N>(self) -> Vec2<N>
     where
         N: Neg<Output = N> + One + Zero,
@@ -65,6 +70,7 @@ impl Direction {
         }
     }
 
+    #[inline]
     pub fn from_vec2<N>(v: &Vec2<N>) -> Option<Self>
     where
         N: PartialOrd + Zero,
