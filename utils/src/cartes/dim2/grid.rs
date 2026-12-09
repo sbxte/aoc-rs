@@ -56,14 +56,17 @@ where
     type Pos = Pos;
     type Cell = C;
 
+    #[inline]
     fn contains_pos(&self, pos: Pos) -> bool {
         (0..self.cols as isize).contains(&pos.0) && (0..self.rows as isize).contains(&pos.1)
     }
 
+    #[inline]
     unsafe fn get_cell_unchecked(&self, pos: Self::Pos) -> &Self::Cell {
         unsafe { self.data.get_unchecked(pos.to_idx(self.cols)) }
     }
 
+    #[inline]
     unsafe fn get_cell_mut_unchecked(&mut self, pos: Self::Pos) -> &mut Self::Cell {
         unsafe { self.data.get_unchecked_mut(pos.to_idx(self.cols)) }
     }

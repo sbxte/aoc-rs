@@ -12,6 +12,7 @@ pub trait Grid: Eq {
     fn contains_pos(&self, pos: Self::Pos) -> bool;
 
     /// If [pos] is out-of-bounds then this method returns [None]
+    #[inline]
     fn get_cell(&self, pos: Self::Pos) -> Option<&Self::Cell> {
         if !self.contains_pos(pos) {
             None
@@ -25,6 +26,7 @@ pub trait Grid: Eq {
     unsafe fn get_cell_unchecked(&self, pos: Self::Pos) -> &Self::Cell;
 
     /// If [pos] is out-of-bounds then this method returns [None]
+    #[inline]
     fn get_cell_mut(&mut self, pos: Self::Pos) -> Option<&mut Self::Cell> {
         if !self.contains_pos(pos) {
             None
