@@ -195,35 +195,73 @@ where
         }
     }
 
-    /// Parses string input ignoring whitespaces while using a filter map function
+    /// Parses string input where every byte on each line maps to a cell.
     ///
-    /// If `p` returns `None`, the char is filtered out
-    /// otherwise for `let Some(x) = p`, x is used
-    pub fn from_str_2<F>(s: &str, p: F) -> Self
+    /// Single-pass, preallocated, and expects rectangular lines (no internal whitespace filtering).
+    pub fn from_str_map<F>(s: &str, mut p: F) -> Self
     where
-        F: Copy + Fn(u8) -> Option<C>,
+        F: FnMut(u8) -> C,
     {
-        if s.is_empty() {
+        let mut lines = s.lines();
+        let Some(first) = lines.next() else {
             return Self {
                 data: vec![],
                 cols: 0,
                 rows: 0,
             };
+        };
+
+        let cols = first.len();
+        let est_rows = (s.len() + 1) / (cols + 1);
+        let mut data = Vec::with_capacity(cols * est_rows.max(1));
+        data.extend(first.bytes().map(&mut p));
+        let mut rows = 1;
+        for line in lines {
+            debug_assert_eq!(line.len(), cols);
+            data.extend(line.bytes().map(&mut p));
+            rows += 1;
         }
 
-        Self {
-            data: s
+        Self { data, cols, rows }
+    }
+
+    /// Parses string input ignoring ASCII whitespace while using a filter map function
+    ///
+    /// If `p` returns `None`, the char is filtered out
+    /// otherwise for `let Some(x) = p`, x is used
+    pub fn from_str_2<F>(s: &str, mut p: F) -> Self
+    where
+        F: FnMut(u8) -> Option<C>,
+    {
+        let mut lines = s.lines();
+        let Some(first) = lines.next() else {
+            return Self {
+                data: vec![],
+                cols: 0,
+                rows: 0,
+            };
+        };
+
+        let cols = first.len();
+        let est_rows = (s.len() + 1) / (cols + 1);
+        let mut data = Vec::with_capacity(cols * est_rows.max(1));
+        data.extend(
+            first
                 .bytes()
-                .filter(|c| !(*c as char).is_whitespace())
-                .filter_map(p)
-                .collect(),
-            cols: s
-                .lines()
-                .next()
-                .expect("Input string must have at least one line")
-                .len(),
-            rows: s.lines().count(),
+                .filter(|b| !b.is_ascii_whitespace())
+                .filter_map(&mut p),
+        );
+        let mut rows = 1;
+        for line in lines {
+            data.extend(
+                line.bytes()
+                    .filter(|b| !b.is_ascii_whitespace())
+                    .filter_map(&mut p),
+            );
+            rows += 1;
         }
+
+        Self { data, cols, rows }
     }
 
     pub fn new_fill_with<F>(f: F, cols: usize, rows: usize) -> Self
