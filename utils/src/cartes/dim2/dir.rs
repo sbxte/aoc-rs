@@ -4,14 +4,17 @@ use crate::cartes::dim2::vec::Vec2;
 use crate::num::{One, Zero};
 
 #[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
+#[repr(u8)]
 pub enum Direction {
-    Up,
-    Down,
-    Right,
-    Left,
+    Up = 0,
+    Down = 1,
+    Right = 2,
+    Left = 3,
 }
 
 impl Direction {
+    pub const ALL: [Self; 4] = [Self::Up, Self::Down, Self::Right, Self::Left];
+
     /// 90 degrees CCW
     pub fn rot90(self) -> Self {
         use self::Direction::*;
@@ -46,7 +49,7 @@ impl Direction {
     }
 
     pub fn iter_all() -> impl Iterator<Item = Self> {
-        [Self::Up, Self::Down, Self::Right, Self::Left].into_iter()
+        Self::ALL.into_iter()
     }
 
     pub fn step<N>(self) -> Vec2<N>
