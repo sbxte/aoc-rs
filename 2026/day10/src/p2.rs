@@ -12,6 +12,7 @@ struct Region<'s> {
     pub grid_rows: usize,
     pub maze_offset: isize,
     pub maze_count: isize,
+    pub dists: Vec<u16>,
 }
 
 // grid includes the newline bytes for speed, so no need to filter
@@ -25,12 +26,34 @@ fn parse_region<'s>(region: &'s str) -> Region<'s> {
     let maze_offset = rows - 1;
     let maze_count = (cols - 2) / maze_offset;
 
+    // Multi-source backwards BFS from every maze's shelter 'S' to precompute exact maze distances
+    let mut dists = vec![u16::MAX; region.len()];
+    let mut q = VecDeque::new();
+    for i in 0..maze_count as isize {
+        let t = get_target_pos(i, maze_offset as isize);
+        let idx = t.1 as usize * cols + t.0 as usize;
+        dists[idx] = 0;
+        q.push_back(t);
+    }
+    while let Some(p) = q.pop_front() {
+        let d = dists[p.1 as usize * cols + p.0 as usize];
+        for dir in Direction::ALL {
+            let np = p + dir.step();
+            let nidx = np.1 as usize * cols + np.0 as usize;
+            if region[nidx] != b'#' && dists[nidx] == u16::MAX {
+                dists[nidx] = d + 1;
+                q.push_back(np);
+            }
+        }
+    }
+
     Region {
         grid: region,
         grid_cols: cols,
         grid_rows: rows,
         maze_offset: maze_offset as isize,
         maze_count: maze_count as isize,
+        dists,
     }
 }
 
@@ -91,9 +114,8 @@ fn all_at_target(region: &Region<'_>, positions: &[Pos; MAX_POSITIONS]) -> bool 
 fn calc_dist(region: &Region<'_>, positions: &[Pos; MAX_POSITIONS]) -> usize {
     positions[..region.maze_count as usize]
         .iter()
-        .enumerate()
-        .fold(0, |acc, (idx, &p)| {
-            acc.max(get_target_pos(idx as isize, region.maze_offset).manhattan_dist(p))
+        .fold(0, |acc, &p| {
+            acc.max(region.dists[p.1 as usize * region.grid_cols + p.0 as usize] as usize)
         })
 }
 
@@ -135,7 +157,6 @@ fn solve_region(region: Region<'_>) -> usize {
             steps: 0,
         }
     };
-    closed_set.insert(initial_positions.positions);
     open_set.push(initial_positions);
 
     while let Some(PathState {
@@ -147,6 +168,9 @@ fn solve_region(region: Region<'_>) -> usize {
         if dist == 0 {
             return steps;
         }
+        if !closed_set.insert(cpos) {
+            continue;
+        }
 
         for dir in Direction::ALL {
             let mut npos = cpos;
@@ -157,7 +181,6 @@ fn solve_region(region: Region<'_>) -> usize {
                     positions: npos,
                     steps: steps + 1,
                 });
-                closed_set.insert(cpos);
             }
         }
     }
@@ -171,7 +194,6 @@ pub fn part2(input: &str) -> usize {
     let mut total = 1;
     for reg in regions {
         let steps = solve_region(reg);
-        dbg!(steps);
         total *= steps;
     }
 
