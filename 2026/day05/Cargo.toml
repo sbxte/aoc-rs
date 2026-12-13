@@ -17,6 +17,3 @@ name = "aoc2026d05"
 [[bench]]
 name = "my_bench"
 harness = false
-
-[dependencies]
-fixedbitset = "0.5.9"

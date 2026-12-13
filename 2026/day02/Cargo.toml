@@ -3,4 +3,17 @@ name = "aoc2026d02"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+[dev-dependencies]
+criterion = "0.8.2"
+
+[lib]
+name = "aoc2026d02l"
+path = "src/lib.rs"
+
+[[bin]]
+name = "aoc2026d02"
+path = "src/main.rs"
+
+[[bench]]
+name = "my_bench"
+harness = false
