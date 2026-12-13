@@ -11,7 +11,7 @@ To say I am proud of all my solutions here would be wrong.
 
 | Day | Part 1 | Part 2 |
 | --- | --- | --- |
-| 01 | 2.07 μs | 2.36 μs |
+| 01 | 793.68 ns | 793.08 ns |
 | 02 | 786.55 ns | 698.81 ns |
 | 03 | 138.88 μs | 504.74 µs |
 | 04 | 91.71 µs | 183.72 µs |
