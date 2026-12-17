@@ -7,12 +7,14 @@ type Pos = Vec2<isize>;
 
 #[derive(Debug)]
 struct Region<'s> {
-    pub grid: &'s [u8],
-    pub grid_cols: usize,
-    pub grid_rows: usize,
-    pub maze_offset: isize,
-    pub maze_count: isize,
-    pub dists: Vec<u16>,
+    grid: &'s [u8],
+    grid_cols: usize,
+    grid_rows: usize,
+    maze_offset: isize,
+    maze_count: isize,
+    dists: Vec<u16>,
+    cell_indices: Vec<u16>,
+    cell_index_bits: u8,
 }
 
 // grid includes the newline bytes for speed, so no need to filter
@@ -27,21 +29,33 @@ fn parse_region<'s>(region: &'s str) -> Region<'s> {
     let maze_count = (cols - 2) / maze_offset;
 
     // Multi-source backwards BFS from every maze's shelter 'S' to precompute exact maze distances
+    let mut cell_index = 1;
     let mut dists = vec![u16::MAX; region.len()];
     let mut q = VecDeque::new();
+    let mut cell_indices = vec![0; region.len()];
     for i in 0..maze_count as isize {
         let t = get_target_pos(i, maze_offset as isize);
-        let idx = t.1 as usize * cols + t.0 as usize;
-        dists[idx] = 0;
+        unsafe {
+            *dists.get_unchecked_mut(t.to_idx(cols)) = 0;
+        }
         q.push_back(t);
     }
     while let Some(p) = q.pop_front() {
-        let d = dists[p.1 as usize * cols + p.0 as usize];
+        let arr_idx = p.1 as usize * cols + p.0 as usize;
+        let d = dists[arr_idx];
+
+        cell_indices[arr_idx] = cell_index;
+        cell_index += 1;
+
         for dir in Direction::ALL {
             let np = p + dir.step();
-            let nidx = np.1 as usize * cols + np.0 as usize;
-            if region[nidx] != b'#' && dists[nidx] == u16::MAX {
-                dists[nidx] = d + 1;
+            let nidx = np.to_idx(cols);
+            if unsafe {
+                *region.get_unchecked(nidx) != b'#' && *dists.get_unchecked(nidx) == u16::MAX
+            } {
+                unsafe {
+                    *dists.get_unchecked_mut(nidx) = d + 1;
+                }
                 q.push_back(np);
             }
         }
@@ -54,6 +68,8 @@ fn parse_region<'s>(region: &'s str) -> Region<'s> {
         maze_offset: maze_offset as isize,
         maze_count: maze_count as isize,
         dists,
+        cell_indices,
+        cell_index_bits: (u16::BITS - (cell_index - 1).leading_zeros()) as u8,
     }
 }
 
@@ -78,7 +94,7 @@ fn parse<'s>(input: &'s str) -> Vec<Region<'s>> {
 
 #[inline]
 fn cell_is_wall(region: &Region<'_>, position: Pos) -> bool {
-    region.grid[position.1 as usize * region.grid_cols + position.0 as usize] == b'#'
+    unsafe { *region.grid.get_unchecked(position.to_idx(region.grid_cols)) == b'#' }
 }
 
 fn move_positions(region: &Region<'_>, positions: &mut [Pos], dir: Direction, n: usize) {
@@ -103,25 +119,18 @@ fn get_start_pos(maze_idx: isize, maze_len: isize) -> Pos {
 const MAX_POSITIONS: usize = 14;
 
 #[inline]
-fn all_at_target(region: &Region<'_>, positions: &[Pos; MAX_POSITIONS]) -> bool {
-    positions[..region.maze_count as usize]
-        .iter()
-        .enumerate()
-        .all(|(idx, &p)| get_target_pos(idx as isize, region.maze_offset) == p)
-}
-
-#[inline]
 fn calc_dist(region: &Region<'_>, positions: &[Pos; MAX_POSITIONS]) -> usize {
     positions[..region.maze_count as usize]
         .iter()
         .fold(0, |acc, &p| {
-            acc.max(region.dists[p.1 as usize * region.grid_cols + p.0 as usize] as usize)
+            acc.max(unsafe { *region.dists.get_unchecked(p.to_idx(region.grid_cols)) } as usize)
         })
 }
 
 #[derive(PartialEq, Eq)]
 struct PathState {
     positions: [Pos; MAX_POSITIONS],
+    pos_hash: u128,
     steps: usize,
     dist: usize,
 }
@@ -148,19 +157,30 @@ fn solve_region(region: Region<'_>) -> usize {
 
     let initial_positions = {
         let mut a = [Pos::zero(); MAX_POSITIONS];
+        let mut pos_hash = 0;
         for i in 0..region.maze_count as usize {
-            a[i] = get_start_pos(i as isize, region.maze_offset);
+            unsafe {
+                let pos = get_start_pos(i as isize, region.maze_offset);
+                *a.get_unchecked_mut(i) = pos;
+                pos_hash = ((pos_hash as u128) << region.cell_index_bits)
+                    | (*region
+                        .cell_indices
+                        .get_unchecked(pos.to_idx(region.grid_cols))
+                        as u128);
+            }
         }
         PathState {
             dist: calc_dist(&region, &a),
             positions: a,
             steps: 0,
+            pos_hash,
         }
     };
     open_set.push(initial_positions);
 
     while let Some(PathState {
         positions: cpos,
+        pos_hash,
         steps,
         dist,
     }) = open_set.pop()
@@ -168,24 +188,31 @@ fn solve_region(region: Region<'_>) -> usize {
         if dist == 0 {
             return steps;
         }
-        if !closed_set.insert(cpos) {
+        if !closed_set.insert(pos_hash) {
             continue;
         }
 
         for dir in Direction::ALL {
             let mut npos = cpos;
             move_positions(&region, &mut npos, dir, region.maze_count as usize);
-            if npos != cpos && !closed_set.contains(&npos) {
+            let npos_hash: u128 = (0..region.maze_count as usize).fold(0, |acc, i| unsafe {
+                let id = *region
+                    .cell_indices
+                    .get_unchecked(npos.get_unchecked(i).to_idx(region.grid_cols));
+                (acc << region.cell_index_bits) | (id as u128)
+            });
+            if npos != cpos && !closed_set.contains(&npos_hash) {
                 open_set.push(PathState {
                     dist: calc_dist(&region, &npos),
                     positions: npos,
+                    pos_hash: npos_hash,
                     steps: steps + 1,
                 });
             }
         }
     }
 
-    panic!("bruh wtf no path found")
+    unreachable!("bruh wtf no path found")
 }
 
 pub fn part2(input: &str) -> usize {
