@@ -1,4 +1,5 @@
 use std::collections::{BinaryHeap, HashSet, VecDeque};
+use std::hash::{BuildHasher, Hasher};
 
 use aocutils::cartes::dim2::dir::Direction;
 use aocutils::cartes::dim2::vec::Vec2;
@@ -147,9 +148,46 @@ impl PartialOrd for PathState {
     }
 }
 
+struct MyHasher {
+    hash: u64,
+}
+
+impl Hasher for MyHasher {
+    fn finish(&self) -> u64 {
+        self.hash
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        unreachable!("Woi you're not supposed to run this")
+    }
+
+    #[inline]
+    fn write_u128(&mut self, i: u128) {
+        // FxHash gave a regression from 38ms to 40ms.
+        //
+        // Suspected bits weren't being propagated downwards.
+        // Now using SplitMix64 style
+        // 38ms down to 32ms now.
+        let mut h = (i as u64) ^ ((i >> 64) as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        h ^= h >> 30;
+        h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        h ^= h >> 27;
+        self.hash = h;
+    }
+}
+
+struct MyHashBuilder;
+
+impl BuildHasher for MyHashBuilder {
+    type Hasher = MyHasher;
+
+    fn build_hasher(&self) -> Self::Hasher {
+        MyHasher { hash: 0 }
+    }
+}
 fn solve_region(region: Region) -> usize {
     let mut open_set = BinaryHeap::new();
-    let mut closed_set = HashSet::new();
+    let mut closed_set = HashSet::with_hasher(MyHashBuilder);
 
     let bits = region.cell_index_bits;
     let mask = (1u128 << bits) - 1;
