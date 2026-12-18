@@ -1,18 +1,19 @@
-use std::collections::{BinaryHeap, HashSet, VecDeque};
+use std::collections::{HashSet, VecDeque};
 use std::hash::{BuildHasher, Hasher};
 
 use aocutils::cartes::dim2::dir::Direction;
 use aocutils::cartes::dim2::vec::Vec2;
 
 type Pos = Vec2<isize>;
+type CellId = u16;
 
 struct Region {
     maze_count: usize,
     cell_index_bits: u32,
-    start_ids: Vec<u16>,
-    dist_by_id: Vec<u16>,
+    start_ids: Vec<CellId>,
+    dist_by_id: Vec<CellId>,
     /// Flat transition table: `next_id[id * 4 + dir as usize]`.
-    next_id: Vec<u16>,
+    next_id: Vec<CellId>,
 }
 
 // grid includes the newline bytes for speed, so no need to filter
@@ -25,8 +26,8 @@ fn parse_region(region: &str) -> Region {
     let maze_count = (cols - 2) / maze_offset;
 
     // Multi-source backwards BFS from every maze's shelter 'S' to precompute exact distances & compact IDs
-    let mut dists = vec![u16::MAX; region.len()];
-    let mut cell_indices = vec![u16::MAX; region.len()];
+    let mut dists = vec![CellId::MAX; region.len()];
+    let mut cell_indices = vec![CellId::MAX; region.len()];
     let mut id_to_pos = Vec::new();
     let mut dist_by_id = Vec::new();
     let mut q = VecDeque::new();
@@ -43,7 +44,7 @@ fn parse_region(region: &str) -> Region {
         let arr_idx = p.to_idx(cols);
         let d = unsafe { *dists.get_unchecked(arr_idx) };
 
-        let id = id_to_pos.len() as u16;
+        let id = id_to_pos.len() as CellId;
         unsafe {
             *cell_indices.get_unchecked_mut(arr_idx) = id;
         }
@@ -54,7 +55,7 @@ fn parse_region(region: &str) -> Region {
             let np = p + dir.step();
             let nidx = np.to_idx(cols);
             if unsafe {
-                *region.get_unchecked(nidx) != b'#' && *dists.get_unchecked(nidx) == u16::MAX
+                *region.get_unchecked(nidx) != b'#' && *dists.get_unchecked(nidx) == CellId::MAX
             } {
                 unsafe {
                     *dists.get_unchecked_mut(nidx) = d + 1;
@@ -65,7 +66,7 @@ fn parse_region(region: &str) -> Region {
     }
 
     let num_cells = id_to_pos.len();
-    let mut next_id = vec![0u16; num_cells * 4];
+    let mut next_id: Vec<CellId> = vec![0; num_cells * 4];
     for (id, &p) in id_to_pos.iter().enumerate() {
         let base = id * 4;
         for dir in Direction::ALL {
@@ -75,7 +76,7 @@ fn parse_region(region: &str) -> Region {
                 if *region.get_unchecked(nidx) != b'#' {
                     *cell_indices.get_unchecked(nidx)
                 } else {
-                    id as u16
+                    id as CellId
                 }
             };
             unsafe {
@@ -92,7 +93,7 @@ fn parse_region(region: &str) -> Region {
         .collect();
 
     let max_id = (num_cells.saturating_sub(1)) as u16;
-    let cell_index_bits = (u16::BITS - max_id.leading_zeros()).max(1);
+    let cell_index_bits = (CellId::BITS - max_id.leading_zeros()).max(1);
     debug_assert!(cell_index_bits as usize * maze_count <= 128);
 
     Region {
@@ -135,19 +136,6 @@ struct PathState {
     steps: u16,
 }
 
-impl Ord for PathState {
-    #[inline]
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        other.f.cmp(&self.f)
-    }
-}
-impl PartialOrd for PathState {
-    #[inline]
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
 struct MyHasher {
     hash: u64,
 }
@@ -157,7 +145,7 @@ impl Hasher for MyHasher {
         self.hash
     }
 
-    fn write(&mut self, bytes: &[u8]) {
+    fn write(&mut self, _: &[u8]) {
         unreachable!("Woi you're not supposed to run this")
     }
 
@@ -185,8 +173,49 @@ impl BuildHasher for MyHashBuilder {
         MyHasher { hash: 0 }
     }
 }
+
+// Reference:
+// - https://www.geeksforgeeks.org/dsa/dials-algorithm-optimized-dijkstra-for-small-range-weights/
+// - https://en.wikipedia.org/wiki/Bucket_queue
+struct DialQueue {
+    // Because we're pathing through a grid,
+    // F cost only changes by 0, 1, or 2 per step
+    // So C=3 elements is required but we'll settle with 4
+    pub buffer: [Vec<PathState>; 4],
+    pub head: usize,
+}
+
+impl DialQueue {
+    fn new() -> Self {
+        Self {
+            buffer: Default::default(),
+            head: 0,
+        }
+    }
+
+    #[inline]
+    fn set_base(&mut self, base: usize) {
+        self.head = base & (4 - 1);
+    }
+
+    #[inline]
+    fn insert(&mut self, id: PathState) {
+        // Mod 4 is equivalent to bit masking (4 - 1)
+        unsafe {
+            self.buffer
+                .get_unchecked_mut(id.f as usize & (4 - 1))
+                .push(id);
+        }
+    }
+
+    #[inline]
+    fn adv_head(&mut self) {
+        self.head = (self.head + 1) & (4 - 1);
+    }
+}
+
 fn solve_region(region: Region) -> usize {
-    let mut open_set = BinaryHeap::new();
+    let mut open_set = DialQueue::new();
     let mut closed_set = HashSet::with_hasher(MyHashBuilder);
 
     let bits = region.cell_index_bits;
@@ -200,43 +229,54 @@ fn solve_region(region: Region) -> usize {
         init_dist = init_dist.max(unsafe { *region.dist_by_id.get_unchecked(id as usize) });
     }
 
-    open_set.push(PathState {
+    open_set.insert(PathState {
         pos_hash: init_hash,
         f: init_dist,
         steps: 0,
     });
+    open_set.set_base(init_dist as usize);
 
-    while let Some(PathState { pos_hash, f, steps }) = open_set.pop() {
+    while let Some(PathState { pos_hash, f, steps }) =
+        unsafe { open_set.buffer.get_unchecked_mut(open_set.head) }.pop()
+    {
         if f == steps {
             return steps as usize;
         }
-        if !closed_set.insert(pos_hash) {
-            continue;
+
+        'advance_pathing: {
+            if !closed_set.insert(pos_hash) {
+                break 'advance_pathing;
+            }
+
+            let nsteps = steps + 1;
+            for dir in 0..4usize {
+                let mut npos_hash = 0u128;
+                let mut ndist = 0u16;
+                let mut rem = pos_hash;
+                let mut shift = 0u32;
+
+                for _ in 0..n {
+                    let id = (rem & mask) as usize;
+                    rem >>= bits;
+                    let nid = unsafe { *region.next_id.get_unchecked(id * 4 + dir) };
+                    ndist = ndist.max(unsafe { *region.dist_by_id.get_unchecked(nid as usize) });
+                    npos_hash |= (nid as u128) << shift;
+                    shift += bits;
+                }
+
+                if npos_hash != pos_hash && !closed_set.contains(&npos_hash) {
+                    open_set.insert(PathState {
+                        pos_hash: npos_hash,
+                        f: nsteps + ndist,
+                        steps: nsteps,
+                    });
+                }
+            }
         }
 
-        let nsteps = steps + 1;
-        for dir in 0..4usize {
-            let mut npos_hash = 0u128;
-            let mut ndist = 0u16;
-            let mut rem = pos_hash;
-            let mut shift = 0u32;
-
-            for _ in 0..n {
-                let id = (rem & mask) as usize;
-                rem >>= bits;
-                let nid = unsafe { *region.next_id.get_unchecked(id * 4 + dir) };
-                ndist = ndist.max(unsafe { *region.dist_by_id.get_unchecked(nid as usize) });
-                npos_hash |= (nid as u128) << shift;
-                shift += bits;
-            }
-
-            if npos_hash != pos_hash && !closed_set.contains(&npos_hash) {
-                open_set.push(PathState {
-                    pos_hash: npos_hash,
-                    f: nsteps + ndist,
-                    steps: nsteps,
-                });
-            }
+        // on unsolvable inputs, this thing spins forever
+        while unsafe { open_set.buffer.get_unchecked(open_set.head) }.is_empty() {
+            open_set.adv_head();
         }
     }
 
