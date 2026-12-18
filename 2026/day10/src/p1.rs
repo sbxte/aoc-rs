@@ -50,7 +50,7 @@ struct ParseResult {
 }
 
 fn parse_region(region: &str) -> Region {
-    let grid = G::from_str_map(region, |b| Cell::from_byte(b));
+    let grid = G::from_str_map(region, Cell::from_byte);
     let maze_len = grid.rows() as isize;
     let maze_count = grid.cols() as isize / (maze_len - 1);
     Region {
